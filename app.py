@@ -30,15 +30,31 @@ if submitted:
         st.sidebar.error("Company and role are required.")
 
 
+# --- Sidebar filters ---
+st.sidebar.header("Filter")
+stage_filter = st.sidebar.selectbox("Filter by stage", ["All"] + STAGES)
+search = st.sidebar.text_input("Search company or role")
+
+
 # --- Save a new stage when its dropdown changes ---
 def change_stage(app_id):
     db.update_stage(app_id, st.session_state[f"stage_{app_id}"])
 
 
-# --- Show all applications as a list ---
-applications = db.get_applications()
-if not applications:
+# --- Dashboard cards (always count all applications) ---
+stats = db.get_stats()
+col1, col2, col3, col4 = st.columns(4)
+col1.metric("Total", stats["total"], border=True)
+col2.metric("Interviews", stats["interviews"], border=True)
+col3.metric("Offers", stats["offers"], border=True)
+col4.metric("Response rate", f"{stats['response_rate']:.0f}%", border=True)
+
+# --- Show the filtered applications as a list ---
+applications = db.get_applications(stage_filter, search.strip())
+if not stats["total"]:
     st.info("No applications yet. Add one from the sidebar.")
+elif not applications:
+    st.info("No applications match your filters.")
 
 for app in applications:
     with st.container(border=True):
